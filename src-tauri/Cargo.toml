@@ -33,6 +33,7 @@ ndi-sdk = "0.2.0"
 libloading = "0.9.0"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
+tauri-plugin-wdio-webdriver = "1.4.0"
 
 # Phase 2: OSC (commented out until needed)
 # rosc = "0.10"

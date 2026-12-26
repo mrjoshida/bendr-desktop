@@ -4,16 +4,15 @@
 //! MIDI endpoints (Apple MIDI / RTP-MIDI), bridging incoming events
 //! into Tauri webview event dispatches.
 
+use midi_types::MidiMessage;
 use midir::{MidiInput, MidiInputConnection};
-use serde::Serialize;
-use tauri::{AppHandle, Emitter};
-use std::error::Error;
 use rtpmidi::sessions::{
-    events::event_handling::MidiMessageEvent,
-    invite_responder::InviteResponder,
+    events::event_handling::MidiMessageEvent, invite_responder::InviteResponder,
     rtp_midi_session::RtpMidiSession,
 };
-use midi_types::MidiMessage;
+use serde::Serialize;
+use std::error::Error;
+use tauri::{AppHandle, Emitter};
 
 /// Payload emitted with the `midi:message` event.
 #[derive(Debug, Clone, Serialize)]
@@ -39,14 +38,18 @@ fn extract_raw_midi(msg: &MidiMessage) -> (u8, u8, u8) {
     match *msg {
         MidiMessage::NoteOn(ch, note, vel) => (0x90 | u8::from(ch), u8::from(note), u8::from(vel)),
         MidiMessage::NoteOff(ch, note, vel) => (0x80 | u8::from(ch), u8::from(note), u8::from(vel)),
-        MidiMessage::ControlChange(ch, ctrl, val) => (0xB0 | u8::from(ch), u8::from(ctrl), u8::from(val)),
+        MidiMessage::ControlChange(ch, ctrl, val) => {
+            (0xB0 | u8::from(ch), u8::from(ctrl), u8::from(val))
+        }
         MidiMessage::PitchBendChange(ch, val) => {
             let (msb, lsb): (u8, u8) = val.into();
             (0xE0 | u8::from(ch), msb, lsb)
         }
         MidiMessage::ProgramChange(ch, prog) => (0xC0 | u8::from(ch), u8::from(prog), 0),
         MidiMessage::ChannelPressure(ch, val) => (0xD0 | u8::from(ch), u8::from(val), 0),
-        MidiMessage::KeyPressure(ch, note, val) => (0xA0 | u8::from(ch), u8::from(note), u8::from(val)),
+        MidiMessage::KeyPressure(ch, note, val) => {
+            (0xA0 | u8::from(ch), u8::from(note), u8::from(val))
+        }
         MidiMessage::SongPositionPointer(val) => {
             let (msb, lsb): (u8, u8) = val.into();
             (0xF2, msb, lsb)
@@ -70,7 +73,9 @@ async fn start_rtp_midi_server(app_handle: AppHandle) -> Result<(), Box<dyn Erro
     let session_name = "BENDR Desktop";
     let ssrc = 0x42454E44; // "BEND" in hex
 
-    log::info!("[BENDR RTP-MIDI] Starting mDNS broadcast as '{session_name}' on port {control_port}");
+    log::info!(
+        "[BENDR RTP-MIDI] Starting mDNS broadcast as '{session_name}' on port {control_port}"
+    );
 
     // The session advertises via mDNS automatically because we enabled the `mdns` feature.
     let session = RtpMidiSession::start(
@@ -85,8 +90,12 @@ async fn start_rtp_midi_server(app_handle: AppHandle) -> Result<(), Box<dyn Erro
     session
         .add_listener(MidiMessageEvent, move |(msg, _timestamp)| {
             let (status, data1, data2) = extract_raw_midi(&msg);
-            
-            let payload = MidiMessagePayload { status, data1, data2 };
+
+            let payload = MidiMessagePayload {
+                status,
+                data1,
+                data2,
+            };
 
             if let Err(e) = app_handle.emit("midi:message", payload) {
                 log::error!("[BENDR RTP-MIDI] Error emitting midi:message event: {e}");
@@ -96,10 +105,10 @@ async fn start_rtp_midi_server(app_handle: AppHandle) -> Result<(), Box<dyn Erro
 
     // We leave the session running indefinitely in this async task
     log::info!("[BENDR RTP-MIDI] Session active and ready for connections");
-    
+
     // Hold the task open so the session doesn't drop
     std::future::pending::<()>().await;
-    
+
     Ok(())
 }
 
@@ -116,7 +125,10 @@ pub fn init(app_handle: AppHandle) -> Result<MidiService, String> {
         .map_err(|e| format!("Failed to create MIDI input: {e}"))?;
 
     let ports = midi_in.ports();
-    log::info!("[BENDR MIDI] Found {} available local MIDI input port(s)", ports.len());
+    log::info!(
+        "[BENDR MIDI] Found {} available local MIDI input port(s)",
+        ports.len()
+    );
     for (idx, port) in ports.iter().enumerate() {
         if let Ok(name) = midi_in.port_name(port) {
             log::info!("[BENDR MIDI]   [{idx}] {name}");
@@ -184,7 +196,12 @@ impl MidiService {
         let ports = midi_in.ports();
         let target_port = ports
             .into_iter()
-            .find(|p| midi_in.port_name(p).map(|n| n == port_name).unwrap_or(false))
+            .find(|p| {
+                midi_in
+                    .port_name(p)
+                    .map(|n| n == port_name)
+                    .unwrap_or(false)
+            })
             .ok_or_else(|| format!("MIDI port not found: {port_name}"))?;
 
         let app_handle = self.app_handle.clone();

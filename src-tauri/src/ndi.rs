@@ -131,7 +131,8 @@ impl NdiService {
                         frame_rate_N: 60,
                         frame_rate_D: 1,
                         picture_aspect_ratio: (width as f32) / (height as f32),
-                        frame_format_type: NDIlib_frame_format_type_e::NDIlib_frame_format_type_progressive,
+                        frame_format_type:
+                            NDIlib_frame_format_type_e::NDIlib_frame_format_type_progressive,
                         timecode: !0, // NDIlib_send_timecode_synthesize
                         p_data: pixels.as_ptr() as *mut u8,
                         __bindgen_anon_1: NDIlib_video_frame_v2_t__bindgen_ty_1 {

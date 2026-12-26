@@ -10,12 +10,12 @@
 pub mod macos {
     use objc2::runtime::AnyObject;
     use objc2_metal::{
-        MTLCommandBuffer, MTLCommandQueue, MTLCreateSystemDefaultDevice, MTLDevice,
-        MTLOrigin, MTLPixelFormat, MTLRegion, MTLSize, MTLStorageMode, MTLTexture,
-        MTLTextureDescriptor, MTLTextureUsage,
+        MTLCommandBuffer, MTLCommandQueue, MTLCreateSystemDefaultDevice, MTLDevice, MTLOrigin,
+        MTLPixelFormat, MTLRegion, MTLSize, MTLStorageMode, MTLTexture, MTLTextureDescriptor,
+        MTLTextureUsage,
     };
-    use syphon_core::SyphonServer;
     use std::ptr::NonNull;
+    use syphon_core::SyphonServer;
 
     /// macOS Syphon frame publisher.
     ///
@@ -56,7 +56,11 @@ pub mod macos {
                 server.stop();
             }
 
-            log::info!("[BENDR Syphon] Initializing Metal device and Syphon server ({}x{})", width, height);
+            log::info!(
+                "[BENDR Syphon] Initializing Metal device and Syphon server ({}x{})",
+                width,
+                height
+            );
 
             unsafe {
                 let device = MTLCreateSystemDefaultDevice()
@@ -66,12 +70,13 @@ pub mod macos {
                     .ok_or("Failed to create Metal command queue")?;
 
                 // Create a managed Metal texture for CPU -> GPU upload (BGRA8Unorm)
-                let desc = MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(
-                    MTLPixelFormat::BGRA8Unorm,
-                    width as usize,
-                    height as usize,
-                    false,
-                );
+                let desc =
+                    MTLTextureDescriptor::texture2DDescriptorWithPixelFormat_width_height_mipmapped(
+                        MTLPixelFormat::BGRA8Unorm,
+                        width as usize,
+                        height as usize,
+                        false,
+                    );
                 desc.setStorageMode(MTLStorageMode::Managed);
                 desc.setUsage(MTLTextureUsage::ShaderRead);
                 let texture = device
@@ -80,16 +85,16 @@ pub mod macos {
 
                 // Create Syphon server
                 use objc2::runtime::ProtocolObject;
-                let device_ptr = (&*device as *const ProtocolObject<dyn MTLDevice>) as *mut AnyObject;
-                let server = SyphonServer::new_with_name_and_device(
-                    "BENDR",
-                    device_ptr,
-                    width,
-                    height,
-                )
-                .map_err(|e| format!("Failed to create Syphon server: {e:?}"))?;
+                let device_ptr =
+                    (&*device as *const ProtocolObject<dyn MTLDevice>) as *mut AnyObject;
+                let server =
+                    SyphonServer::new_with_name_and_device("BENDR", device_ptr, width, height)
+                        .map_err(|e| format!("Failed to create Syphon server: {e:?}"))?;
 
-                log::info!("[BENDR Syphon] Server '{}' created successfully", server.name());
+                log::info!(
+                    "[BENDR Syphon] Server '{}' created successfully",
+                    server.name()
+                );
 
                 self.device = Some(device);
                 self.queue = Some(queue);

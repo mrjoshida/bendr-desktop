@@ -6,10 +6,10 @@
 
 use rosc::{OscPacket, OscType};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter};
-use tokio::net::UdpSocket;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use tauri::{AppHandle, Emitter};
+use tokio::net::UdpSocket;
 
 /// A serialized version of an OSC argument that can be sent over IPC.
 #[derive(Debug, Clone, Serialize)]

@@ -88,19 +88,16 @@ pub fn create_output_window(app: &AppHandle, display_index: usize) -> Result<(),
         size.height
     );
 
-    let output_window = WebviewWindowBuilder::new(
-        app,
-        "output",
-        WebviewUrl::App("output.html".into()),
-    )
-    .title("BENDR Output")
-    .inner_size(size.width as f64, size.height as f64)
-    .position(pos.x as f64, pos.y as f64)
-    .decorations(false)
-    .always_on_top(true)
-    .focused(false) // Keep focus on controls window
-    .build()
-    .map_err(|e| format!("Failed to create output window: {e}"))?;
+    let output_window =
+        WebviewWindowBuilder::new(app, "output", WebviewUrl::App("output.html".into()))
+            .title("BENDR Output")
+            .inner_size(size.width as f64, size.height as f64)
+            .position(pos.x as f64, pos.y as f64)
+            .decorations(false)
+            .always_on_top(true)
+            .focused(false) // Keep focus on controls window
+            .build()
+            .map_err(|e| format!("Failed to create output window: {e}"))?;
 
     // Go fullscreen after creation
     output_window
